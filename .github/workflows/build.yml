@@ -1,0 +1,84 @@
+name: Build
+
+# Every push is tested and built. Pushing a version tag such as v1.0.0 also drafts a release with the finished plugin.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The Qt version OpenRGB 1.1 is built with.
+  QT_VERSION: 6.8.3
+  QT_ROOT_DIR: C:\Qt\6.8.3\msvc2022_64
+
+jobs:
+  test:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Qt
+        shell: powershell
+        run: |
+          python -m pip install --quiet aqtinstall==3.3.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_msvc2022_64 --archives qtbase --outputdir C:\Qt
+          exit $LASTEXITCODE
+      - name: Run the tests
+        shell: powershell
+        run: .\build.ps1 -Test
+
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        shell: powershell
+        run: |
+          $version = [regex]::Match((Get-Content GameControllerPlugin.pro -Raw), 'PLUGIN_VERSION\s*=\s*(\S+)').Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but the plugin says $version." }
+      - name: Install Qt
+        shell: powershell
+        run: |
+          python -m pip install --quiet aqtinstall==3.3.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_msvc2022_64 --archives qtbase --outputdir C:\Qt
+          exit $LASTEXITCODE
+      - name: Build the plugin
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\build.ps1
+          Compress-Archive -Path out\OpenRGBGameControllerPlugin.dll, README.md, LICENSE, THIRD-PARTY.txt -DestinationPath OpenRGBGameControllerPlugin.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenRGBGameControllerPlugin
+          path: OpenRGBGameControllerPlugin.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: OpenRGBGameControllerPlugin
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Unzip, then in OpenRGB open *Settings*, *Plugins*, choose *Install Plugin* and pick `OpenRGBGameControllerPlugin.dll`. A **Game controllers** tab appears.
+
+          Needs 64-bit Windows 10 or 11 and OpenRGB 1.0 or newer (tested with 1.1).
+          NOTES
+          gh release create "$TAG" OpenRGBGameControllerPlugin.zip --draft --verify-tag --title "Game Controllers for OpenRGB $TAG" --notes-file notes.md

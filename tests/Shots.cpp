@@ -10,8 +10,8 @@ int Shots(const std::string& folder, bool dark)
     QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
     FakeOpenRGB rgb; rgb.folder = std::filesystem::temp_directory_path() / ("gcp-shots-" + std::to_string(QCoreApplication::applicationPid()));
     std::vector<DeviceId> ram;
-    for(int i = 1; i <= 4; i++) { std::string at = "I2C: SMBus, address 0x7" + std::to_string(i); rgb.Add("ENE DRAM", at, 8); ram.push_back({ "ENE DRAM", at }); }
-    rgb.Add("Logitech G203 Lightsync", "HID: 1", 3); rgb.Add("B650M AORUS ELITE AX ICE", "HID: 2", 4);
+    for(int i = 1; i <= 4; i++) { std::string at = "I2C: SMBus, address 0x7" + std::to_string(i); rgb.Add("RAM", at, 8); ram.push_back({ "RAM", at }); }
+    rgb.Add("Mouse", "HID: 1", 3); rgb.Add("Motherboard", "HID: 2", 4);
     Device keys = rgb.Add("Keyboard", "HID: 3", 61);
     std::vector<unsigned> map; const std::vector<std::vector<int>> gaps{ {}, {}, { 12 }, { 1 , 12 }, { 3, 4, 6, 7, 8, 9 } }; unsigned n = 0;
     for(auto& g : gaps) for(int x = 0; x < 14; x++) map.push_back(n >= 61 || std::find(g.begin(), g.end(), x) != g.end() ? 0xFFFFFFFF : n++);
@@ -21,7 +21,7 @@ int Shots(const std::string& folder, bool dark)
     for(const char* i : { "A", "B", "Y", "X", "LB" })
     {
         ButtonLight b; b.input = i; b.colour = ColourOf(i);
-        if(at < 4) b.lights[ram[at]] = { 0, 1, 2, 3, 4, 5, 6, 7 }; else b.lights[{ "Logitech G203 Lightsync", "HID: 1" }] = { 0, 1, 2 };
+        if(at < 4) b.lights[ram[at]] = { 0, 1, 2, 3, 4, 5, 6, 7 }; else b.lights[{ "Mouse", "HID: 1" }] = { 0, 1, 2 };
         for(int y = 0; y < 5; y++) for(int x = 0; x < 14; x++) if(x * 5 / 14 == at && map[y * 14 + x] < 61) b.lights[{ "Keyboard", "HID: 3" }].push_back((int)map[y * 14 + x]);
         g.buttons.push_back(b); at++;
     }
