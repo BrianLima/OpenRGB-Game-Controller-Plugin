@@ -50,6 +50,7 @@ Tab::Slide Tab::AddSlider(const QString& name, int most, const QString& unit, st
     s->setRange(0, most);
     s->setPageStep(std::max(1, most / 10));
     s->setMinimumWidth(90);
+    box->setMaximumWidth(380);
     s->setAccessibleName(name);
     title->setBuddy(s);
     value->setMinimumWidth(value->fontMetrics().horizontalAdvance(QString::number(most) + unit) + 2);
@@ -102,8 +103,8 @@ void Tab::Build()
     g->addWidget(behind_title);
     g->addWidget(behind);
     g->addWidget(behind_colour);
-    g->addWidget(behind_brightness.box, 1);
-    g->addWidget(behind_speed.box, 1);
+    g->addWidget(behind_brightness.box, 10);
+    g->addWidget(behind_speed.box, 10);
     g->addStretch(1);
 
     // Buttons
@@ -142,7 +143,10 @@ void Tab::Build()
         Changed();
         ShowSetup();
     });
-    QGridLayout* left = new QGridLayout();
+    QWidget* left_box = new QWidget(this);
+    left_box->setMaximumWidth(340);
+    QGridLayout* left = new QGridLayout(left_box);
+    left->setContentsMargins(0, 0, 0, 0);
     left->addWidget(new QLabel("Buttons", this), 0, 0, 1, 2);
     left->addWidget(buttons, 1, 0, 1, 2);
     left->addWidget(add, 2, 0);
@@ -229,21 +233,23 @@ void Tab::Build()
     what->addWidget(as_brightness);
     what->addStretch(1);
     QHBoxLayout* levels = new QHBoxLayout();
-    levels->addWidget(pressed.box, 1);
-    levels->addWidget(released.box, 1);
-    levels->addWidget(transition.box, 1);
+    levels->addWidget(pressed.box, 10);
+    levels->addWidget(released.box, 10);
+    levels->addWidget(transition.box, 10);
+    levels->addStretch(1);
     QVBoxLayout* box = new QVBoxLayout(button_box);
     box->setContentsMargins(0, 0, 0, 0);
     box->addLayout(what);
     box->addLayout(levels);
 
     QVBoxLayout* right = new QVBoxLayout();
+    right->addWidget(button_box);
     right->addLayout(pick);
     right->addWidget(scroll, 1);
-    right->addWidget(button_box);
     setup_box = new QWidget(this);
+    setup_box->setMaximumWidth(1500);
     QHBoxLayout* columns = new QHBoxLayout();
-    columns->addLayout(left, 1);
+    columns->addWidget(left_box, 1);
     columns->addSpacing(8);
     columns->addLayout(right, 3);
     QVBoxLayout* setup = new QVBoxLayout(setup_box);

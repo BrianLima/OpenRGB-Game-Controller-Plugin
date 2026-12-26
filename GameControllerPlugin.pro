@@ -9,12 +9,14 @@ PRECOMPILED_HEADER = src/Common.h
 PLUGIN_VERSION = 1.0.0
 PLUGIN_URL     = https://github.com/BrianLima/OpenRGB-Game-Controller-Plugin
 PLUGIN_COMMIT  = $$system(git -C $$shell_quote($$PWD) rev-parse --short HEAD)
-DEFINES  += NOMINMAX PLUGIN_VERSION=\\\"$$PLUGIN_VERSION\\\" PLUGIN_URL=\\\"$$PLUGIN_URL\\\" PLUGIN_COMMIT=\\\"$$PLUGIN_COMMIT\\\"
+DEFINES  += NOMINMAX
 
-# Plugin.json is written to the build folder, where moc finds it.
+# Both are written to the build folder with the values above.
 json.input  = src/Plugin.json.in
 json.output = $$OUT_PWD/Plugin.json
-QMAKE_SUBSTITUTES += json
+version.input  = src/Version.h.in
+version.output = $$OUT_PWD/Version.h
+QMAKE_SUBSTITUTES += json version
 
 DESTDIR     = $$OUT_PWD
 OBJECTS_DIR = $$OUT_PWD/obj

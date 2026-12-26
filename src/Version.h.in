@@ -1,0 +1,4 @@
+// Written by qmake from Version.h.in. The values are in GameControllerPlugin.pro.
+static const char* const PLUGIN_VERSION = \"$$PLUGIN_VERSION\";
+static const char* const PLUGIN_COMMIT = \"$$PLUGIN_COMMIT\";
+static const char* const PLUGIN_URL = \"$$PLUGIN_URL\";

@@ -13,7 +13,7 @@ int Shots(const std::string& folder, bool dark)
     for(int i = 1; i <= 4; i++) { std::string at = "I2C: SMBus, address 0x7" + std::to_string(i); rgb.Add("ENE DRAM", at, 8); ram.push_back({ "ENE DRAM", at }); }
     rgb.Add("Logitech G203 Lightsync", "HID: 1", 3); rgb.Add("B650M AORUS ELITE AX ICE", "HID: 2", 4);
     Device keys = rgb.Add("Keyboard", "HID: 3", 61);
-    std::vector<unsigned> map; const std::vector<std::vector<int>> gaps{ {}, { 1 }, { 1, 12 }, { 1, 12, 13 }, { 3, 4, 5, 7, 8, 9 } }; unsigned n = 0;
+    std::vector<unsigned> map; const std::vector<std::vector<int>> gaps{ {}, {}, { 12 }, { 1 , 12 }, { 3, 4, 6, 7, 8, 9 } }; unsigned n = 0;
     for(auto& g : gaps) for(int x = 0; x < 14; x++) map.push_back(n >= 61 || std::find(g.begin(), g.end(), x) != g.end() ? 0xFFFFFFFF : n++);
     keys->matrix.Set(5, 14, map.data());
     Settings s; ControllerSetup& g = s.controllers["VID_1430&PID_2883"]; g.name = "Guitar"; g.kind = PadKind::Guitar; g.background.kind = Behind::Rainbow; g.background.brightness = 40;
@@ -36,6 +36,7 @@ int Shots(const std::string& folder, bool dark)
         Tab tab(&rgb, std::unique_ptr<PadSource>(pads)); tab.setAttribute(Qt::WA_DontShowOnScreen); tab.resize(980, 560); tab.show(); QTest::qWait(500); pads->Set("VID_1430&PID_2883", { { "B", 1 } }); QTest::qWait(200);
         auto shot = [&](const std::string& name) { QTest::qWait(150); tab.grab().save(QString::fromStdString(folder + "/" + name + ".png")); };
         shot("color"); tab.findChild<QListWidget*>()->setCurrentRow(5); shot("brightness"); tab.resize(620, 480); shot("small");
+        tab.resize(2540, 1330); shot("large");
         tab.resize(980, 560); tab.findChild<QTabBar*>()->setCurrentIndex(1); shot("new-controller");
     }
     stop = true; service.join(); std::error_code e; std::filesystem::remove_all(rgb.folder, e);

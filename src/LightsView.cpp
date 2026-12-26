@@ -5,7 +5,7 @@
 #include <QToolTip>
 #include <algorithm>
 
-static constexpr int Size = 24, Gap = 4, Smallest = 8, Between = 12;
+static constexpr int Gap = 4, Smallest = 8, Between = 12;
 
 LightsView::LightsView(QWidget* parent) : QWidget(parent)
 {
@@ -60,6 +60,7 @@ int LightsView::Arrange(int width, std::vector<Cell>* c, std::vector<Label>* l) 
 {
     if(c) c->clear();
     if(l) l->clear();
+    const int Size = width >= 1100 ? 36 : 24; // larger where there is room
     int names = 0;
     for(auto& d : shown) names = std::max(names, fontMetrics().horizontalAdvance(QString::fromStdString(d.label)));
     names = std::min(names, std::max(80, width / 3)) + 14;

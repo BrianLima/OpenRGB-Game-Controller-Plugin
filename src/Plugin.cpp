@@ -1,4 +1,5 @@
 #include "Plugin.h"
+#include "Version.h"
 
 OpenRGBPluginInfo Plugin::GetPluginInfo()
 {
