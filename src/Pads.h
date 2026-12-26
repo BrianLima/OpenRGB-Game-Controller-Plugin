@@ -1,5 +1,6 @@
 #pragma once
-#include <set>
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 #include "Setup.h"
@@ -82,4 +83,6 @@ public:
     virtual Inputs Take() = 0;
     /// The newest press on any controller. The count goes up with each.
     virtual Pressed LastPress() = 0;
+    /// Called from another thread whenever any of the above changes. Set once, before use.
+    virtual void OnChange(std::function<void()> f) = 0;
 };

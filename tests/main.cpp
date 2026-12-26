@@ -1,13 +1,14 @@
 #include "Test.h"
-#include <cstring>
 
-/// Runs every test, or those whose name contains the first argument.
+/// Runs every test, or those whose name contains the first argument, or with "2/4" the second of four equal parts.
 int main(int argc, char** argv)
 {
-    int bad = 0, run = 0;
+    int bad = 0, run = 0, part = 1, parts = 1, number = 0;
+    std::string only = argc > 1 ? argv[1] : "";
+    if(only.find('/') != std::string::npos) { part = std::stoi(only); parts = std::stoi(only.substr(only.find('/') + 1)); only = ""; }
     for(auto& t : Tests::All())
     {
-        if(argc > 1 && !std::strstr(t.name.c_str(), argv[1])) continue;
+        if(t.name.find(only) == std::string::npos || number++ % parts != part - 1) continue;
         int before = Tests::Failures();
         try { t.run(); } catch(const std::exception& e) { Tests::Fail(t.name.c_str(), 0, e.what()); }
         run++;

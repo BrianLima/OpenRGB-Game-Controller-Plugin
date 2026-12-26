@@ -21,16 +21,20 @@ public:
     void Hold(const std::string& id, double now);
     /// The picture the device should show. Replaces one that has not been sent yet.
     void Want(const std::string& id, const Colours& colours, bool urgent);
+    /// Forgets the picture, so nothing more is sent until there is a new one.
+    void Drop(const std::string& id);
     /// What to send now, the most urgent first.
     std::vector<Send> Due(double now);
     /// OpenRGB reported an accepted update and the colours it now has for the device.
     void Reported(const std::string& id, const Colours& colours, double now);
-    /// Something else keeps changing the colours of this device.
+    /// Something else keeps changing the colours of this device, so they are not repaired until it has been quiet.
     bool Disturbed(const std::string& id) const;
+    /// Something is under way or waiting for its turn.
+    bool Waiting() const;
     /// Nothing is under way for this device.
     bool Quiet(const std::string& id) const;
 
-    static constexpr double SilentMs = 250, ShortestMs = 16, LongestMs = 200;
+    static constexpr double SilentMs = 250, ShortestMs = 16, LongestMs = 200, CalmMs = 5000;
     static constexpr int MostRepeats = 3, Timings = 2;
 
 private:
@@ -42,7 +46,8 @@ private:
         bool any_wanted = false, any_sent = false, urgent = false, under_way = false;
         bool holding = false;               // what is under way is not a picture
         double sent_at = 0, started_at = -1e9, writes_ms = 25, last_turn = -1e9;
-        int repeats = 0;
+        int repeats = 0;                    // pictures sent again because something else had changed the colours
+        double last_foreign = -1e9;
         bool any_timed = false;             // the first report only starts the clock
         int timings = 0;                    // how many writes in a row have been timed, up to Timings
     };

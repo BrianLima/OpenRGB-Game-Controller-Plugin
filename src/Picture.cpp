@@ -5,6 +5,7 @@
 std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std::vector<DeviceLayout>& devices, const Inputs& inputs, double elapsed)
 {
     std::map<std::string, bool> fresh;
+    moving = false;
     for(const ButtonLight& b : setup.buttons)
     {
         Button& s = buttons[b.input];
@@ -13,17 +14,22 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
         fresh[b.input] = now - s.held >= Press;
         if(fresh[b.input] || (now > 0 && s.held <= 0)) s.turn = ++turns;
         s.held = now;
-        if(b.action == Action::Colour) s.level = std::max(now, s.level - elapsed / FadeSeconds);
+        if(b.action == Action::Colour)
+        {
+            s.level = std::max(now, s.level - elapsed / FadeSeconds);
+            moving |= s.level > now;
+        }
         else
         {
             // A tap shorter than the transition still goes all the way before it returns.
             s.goal = s.level >= s.goal ? now : std::max(s.goal, now);
             double step = b.transition_ms <= 0 ? 1 : elapsed * 1000 / b.transition_ms;
             s.level += std::clamp(s.goal - s.level, -step, step);
+            moving |= s.level != now;
         }
     }
     const Background& behind = setup.background;
-    phase = std::fmod(phase + elapsed * (0.02 + 0.006 * behind.speed), 1.0);
+    phase = std::fmod(phase + elapsed * 0.006 * behind.speed, 1.0);
 
     // The button pressed last is painted last.
     std::vector<const ButtonLight*> order;
@@ -54,5 +60,6 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
         for(const ButtonLight& b : setup.buttons) if(b.action == Action::Brightness) each(b, [&](int n) { auto& m = dimmers[n]; if(!m || buttons[b.input].level > buttons[m->input].level) m = &b; });
         for(auto& m : dimmers) f.colours[m.first] = Mix({}, f.colours[m.first], (m.second->released + (m.second->pressed - m.second->released) * buttons[m.second->input].level) / 100.0);
     }
+    moving = !result.empty() && (moving || (behind.kind == Behind::Rainbow && behind.speed > 0));
     return result;
 }

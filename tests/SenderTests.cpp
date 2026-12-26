@@ -139,12 +139,27 @@ TEST(ChangedColoursAreSentAgainAtMostThreeTimes)
     Sender s; AddTimed(s, "a", "a");
     s.Want("a", One(1), false);
     int sent = 0;
-    for(int now = 0; now < 5000; now += 10) { auto due = s.Due(now); sent += (int)due.size(); if(!due.empty()) s.Reported("a", One(77), now + 1); }
+    for(int now = 0; now < 1000; now += 10) { auto due = s.Due(now); sent += (int)due.size(); if(!due.empty()) s.Reported("a", One(77), now + 1); }
     EQUAL(4, sent);
     CHECK(s.Disturbed("a"));
     s.Want("a", One(2), false); // a new picture is still sent
-    EQUAL(1u, s.Due(6000).size());
-    s.Reported("a", One(2), 6001);
+    EQUAL(1u, s.Due(1100).size());
+    s.Reported("a", One(2), 1101);
+    CHECK(s.Disturbed("a")); // one that gets through does not mean it is over
+}
+
+TEST(AfterAnotherProgramStopsTheColoursAreRepaired)
+{
+    Sender s; AddTimed(s, "a", "a");
+    s.Want("a", One(1), false);
+    int sent = 0, last = 0;
+    for(int now = 0; now < 20000; now += 10)
+    {
+        for(auto& x : s.Due(now)) { s.Reported("a", x.colours, now + 1); sent++; last = now; }
+        if(now < 3000 && now % 50 == 0) s.Reported("a", One(100), now + 2);
+    }
+    EQUAL(5, sent); // the picture, three repeats, and one when it is quiet
+    NEAR_TO(8000, last, 100);
     CHECK(!s.Disturbed("a"));
 }
 
@@ -205,4 +220,14 @@ TEST(NothingIsSentWhileNothingChanges)
     Sender s; s.Add("a", "a"); SlowDevice d(s, "a", 20); int sent = 0;
     for(int now = 0; now < 10000; now++) { s.Want("a", One(3), false); for(auto& x : s.Due(now)) { d.Put(x.colours); sent++; } d.Tick(now); }
     EQUAL(3, sent); // the picture, and two more to time the device
+}
+
+TEST(ADroppedPictureIsNotSent)
+{
+    Sender s; AddTimed(s, "a", "a");
+    CHECK(!s.Waiting());
+    s.Want("a", One(1), true); CHECK(s.Waiting()); s.Drop("a"); CHECK(!s.Waiting());
+    EQUAL(0u, s.Due(1000).size());
+    s.Want("a", One(2), false); EQUAL(1u, s.Due(1001).size()); CHECK(s.Waiting());
+    s.Reported("a", One(2), 1002); CHECK(!s.Waiting());
 }

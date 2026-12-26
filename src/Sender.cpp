@@ -31,10 +31,25 @@ void Sender::Want(const std::string& id, const Colours& colours, bool urgent)
 {
     auto d = devices.find(id);
     if(d == devices.end()) return;
-    if(d->second.wanted != colours) d->second.repeats = 0;
     d->second.wanted = colours;
     d->second.any_wanted = true;
     d->second.urgent |= urgent;
+}
+
+void Sender::Drop(const std::string& id)
+{
+    auto d = devices.find(id);
+    if(d != devices.end()) d->second.any_wanted = d->second.urgent = false;
+}
+
+bool Sender::Waiting() const
+{
+    for(auto& entry : devices)
+    {
+        const Device& d = entry.second;
+        if(d.under_way || (d.any_wanted && (!d.any_sent || d.wanted != d.sent || d.timings < Timings))) return true;
+    }
+    return false;
 }
 
 std::vector<Sender::Send> Sender::Due(double now)
@@ -48,6 +63,11 @@ std::vector<Sender::Send> Sender::Due(double now)
             d.under_way = false;
             if(!d.holding) d.timings = Timings; // it does not report, so it cannot be timed
             d.holding = false;
+        }
+        if(d.repeats > 0 && now - d.last_foreign > CalmMs)
+        {
+            if(d.repeats >= MostRepeats) d.any_sent = false; // it may still show the other colours
+            d.repeats = 0;
         }
         if(d.under_way || !d.any_wanted) continue;
         bool timing = d.any_sent && d.timings < Timings;
@@ -102,7 +122,8 @@ void Sender::Reported(const std::string& id, const Colours& colours, double now)
         buses[d.bus].free_at = std::max(buses[d.bus].free_at, now + d.writes_ms);
     }
     if(!d.any_sent) return;
-    if(colours == d.sent) { d.repeats = 0; return; }
+    if(colours == d.sent) return;
+    d.last_foreign = now;
     if(d.repeats < MostRepeats) { d.repeats++; d.any_sent = false; } // someone else changed them: send again
 }
 

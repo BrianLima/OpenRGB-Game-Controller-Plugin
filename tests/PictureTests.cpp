@@ -140,3 +140,15 @@ TEST(TheRainbowMovesWithItsSpeed)
     double slow = round(10), fast = round(90);
     CHECK(fast > 0.5); CHECK(slow > 3 * fast);
 }
+
+TEST(StillPicturesAreKnownToBeStill)
+{
+    Picture p; auto s = Setup({ Button("A", Red, { { Ram, { 0 } } }), Dimmer("Up", 0, 100, 500, { { Ram, { 1 } } }) }, Solid(White));
+    auto moving = [&](Inputs i, double t) { p.Step(s, Devices, i, t); return p.Moving(); };
+    CHECK(!moving({}, .01)); CHECK(!moving({ { "A", 1 } }, .01)); CHECK(moving({}, .01)); CHECK(!moving({}, 1));
+    CHECK(moving({ { "Up", 1 } }, .01)); CHECK(!moving({ { "Up", 1 } }, 1));
+    s.background.kind = Behind::Rainbow; s.background.speed = 30; CHECK(moving({}, .01));
+    Colours before = p.Step(s, Devices, {}, .01)[Ram].colours;
+    s.background.speed = 0; CHECK(!moving({}, 1)); // the lowest speed stands still
+    s.background.speed = 30; CHECK(!p.Step({}, Devices, {}, .01).size() && !p.Moving()); // nothing to show
+}

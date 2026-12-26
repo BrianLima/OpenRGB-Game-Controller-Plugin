@@ -16,5 +16,13 @@ $env:PATH = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer;$Qt\bin;
 $lines = cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x64 >nul && cd /d `"$dir`" && qmake `"$PSScriptRoot\$project`" && nmake /nologo 2>&1"
 if ($LASTEXITCODE -ne 0) { $lines | Where-Object { $_ -match 'error|fatal' } | Select-Object -First 40 | Write-Output; throw 'The build failed.' }
 $lines | Where-Object { $_ -match 'warning' } | Select-Object -Unique | Write-Output
-if ($Test) { $env:QT_QPA_PLATFORM = 'offscreen'; & "$dir\Tests.exe" $Only; exit $LASTEXITCODE }
+if ($Test) {
+    $env:QT_QPA_PLATFORM = 'offscreen'
+    if ($Only) { & "$dir\Tests.exe" $Only; exit $LASTEXITCODE }
+    # Four parts at the same time.
+    $parts = 1..4 | ForEach-Object { $p = Start-Process "$dir\Tests.exe" "$_/4" -NoNewWindow -PassThru -RedirectStandardOutput "$dir\part$_.txt"; $null = $p.Handle; $p }
+    $parts | Wait-Process
+    1..4 | ForEach-Object { Get-Content "$dir\part$_.txt" }
+    exit [int](@($parts | Where-Object { $_.ExitCode -ne 0 }).Count -gt 0)
+}
 Write-Output "Built $dir\OpenRGBGameControllerPlugin.dll"
