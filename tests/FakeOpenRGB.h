@@ -17,6 +17,7 @@ struct FakeDevice : DeviceStub
     bool silent = false, hidden = false, deleted = false;
     std::vector<std::string> modes{ "Direct", "Rainbow" };
     matrix_map_type matrix;
+    std::vector<unsigned> zones;                    // number of lights in each; empty: one zone with all of them
 
     std::mutex data, signal;
     std::vector<RGBColor> colors;
@@ -61,10 +62,10 @@ struct FakeDevice : DeviceStub
     bool GetHidden() override { Alive("GetHidden"); return hidden; }
     unsigned int GetLEDCount() override { Alive("GetLEDCount"); std::lock_guard<std::mutex> l(data); return (unsigned)colors.size(); }
     std::string GetLEDDisplayName(unsigned int i) override { Alive("GetLEDDisplayName"); return "Light " + std::to_string(i + 1); }
-    unsigned int GetZoneCount() override { Alive("GetZoneCount"); return 1; }
+    unsigned int GetZoneCount() override { Alive("GetZoneCount"); return zones.empty() ? 1 : (unsigned)zones.size(); }
     zone_type GetZoneType(unsigned int) override { return matrix.map.empty() ? ZONE_TYPE_LINEAR : ZONE_TYPE_MATRIX; }
-    unsigned int GetZoneLEDsCount(unsigned int) override { return GetLEDCount(); }
-    unsigned int GetZoneStartIndex(unsigned int) override { return 0; }
+    unsigned int GetZoneLEDsCount(unsigned int z) override { return zones.empty() ? GetLEDCount() : zones[z]; }
+    unsigned int GetZoneStartIndex(unsigned int z) override { unsigned n = 0; for(unsigned i = 0; i < z && i < zones.size(); i++) n += zones[i]; return n; }
     matrix_map_type GetZoneMatrixMap(unsigned int) override { return matrix; }
     unsigned int GetModeCount() override { Alive("GetModeCount"); return (unsigned)modes.size(); }
     std::string GetModeName(unsigned int i) override { Alive("GetModeName"); return modes[i]; }

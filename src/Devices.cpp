@@ -77,6 +77,7 @@ void Devices::Refresh(double now)
 
         std::vector<bool> placed(count);
         auto place = [&](unsigned light) { if(light >= count || placed[light]) return -1; placed[light] = true; return (int)light; };
+        bool singles = false; // the last row consists of zones with one light each
         for(unsigned z = 0; z < c->GetZoneCount(); z++)
         {
             unsigned start = c->GetZoneStartIndex(z), leds = c->GetZoneLEDsCount(z);
@@ -90,7 +91,10 @@ void Devices::Refresh(double now)
                 }
             std::vector<int> row;
             for(unsigned n = 0; n < leds; n++) { int light = place(start + n); if(light >= 0) row.push_back(light); }
-            if(!row.empty()) view.rows.push_back(row);
+            if(row.empty()) { singles &= leds == 0; continue; }
+            if(leds == 1 && singles) view.rows.back().push_back(row[0]);
+            else view.rows.push_back(row);
+            singles = leds == 1;
         }
         std::vector<int> rest;
         for(unsigned n = 0; n < count; n++) { int light = place(n); if(light >= 0) rest.push_back(light); }

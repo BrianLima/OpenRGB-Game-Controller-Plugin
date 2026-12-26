@@ -221,6 +221,12 @@ TEST(TheListOfDevicesFollowsChanges)
     CHECK((t.devices[0].rows == std::vector<std::vector<int>>{ { 0, -1, 1 }, { -1, 2, 3 }, { 4, 5 } })); // lights without a place come last
 }
 
+TEST(SingleLightsShareALine)
+{
+    World w; Device d = w.rgb.Add("Many zones", "HID: 4", 9); d->zones = { 0, 1, 1, 3, 1, 1, 0, 2 }; w.Run(200);
+    CHECK((w.engine.State().devices.back().rows == std::vector<std::vector<int>>{ { 0, 1 }, { 2, 3, 4 }, { 5, 6 }, { 7, 8 } }));
+}
+
 TEST(DevicesOfTheSameKindCanBeToldApart)
 {
     World w; w.rgb.Add("RAM", "I2C: SMBus, address 0x72", 4, 25); w.rgb.Add("Fan", "HID: port 3", 2); w.Run(200);
