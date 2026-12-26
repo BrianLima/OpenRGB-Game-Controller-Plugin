@@ -120,10 +120,10 @@ void Devices::Refresh(double now)
     {
         auto e = entries.find(t.first);
         t.second.recent.clear();
-        t.second.own_modes = 0;
+        t.second.own_modes.clear();
         if(e == entries.end()) continue;
         sender.Add(Key(t.first), e->second.bus);
-        if(t.second.phase == Phase::Ours) ToDirect(t.first, e->second, t.second, now);
+        if(t.second.phase == Phase::Ours) SetMode(t.first, e->second, t.second, e->second.direct, now);
         else t.second.phase = Phase::Settling;
     }
 }
@@ -141,11 +141,12 @@ void Devices::Write(Entry& e, const Colours& c)
     e.device->UpdateLEDs();
 }
 
-void Devices::ToDirect(const DeviceId& id, Entry& e, Taken& t, double now)
+void Devices::SetMode(const DeviceId& id, Entry& e, Taken& t, int mode, double now)
 {
-    if(e.device->GetActiveMode() == e.direct) return;
-    e.device->SetActiveMode(e.direct);
-    t.own_modes++;
+    // OpenRGB's copy still tells the old mode while a change of ours is on its way.
+    if((t.own_modes.empty() ? e.device->GetActiveMode() : t.own_modes.back()) == mode) return;
+    e.device->SetActiveMode(mode);
+    t.own_modes.push_back(mode);
     sender.Hold(Key(id), now);
 }
 
@@ -166,7 +167,7 @@ void Devices::Follow(const std::set<DeviceId>& wanted, double now)
         }
         else if(t->second.phase == Phase::Ours) continue;
         t->second.phase = Phase::Ours;
-        ToDirect(id, e->second, t->second, now);
+        SetMode(id, e->second, t->second, e->second.direct, now);
     }
     for(auto t = taken.begin(); t != taken.end();)
     {
@@ -199,24 +200,25 @@ void Devices::Process(const Report& r, double now)
     Taken& t = found->second;
     Colours colours = Read(e->second);
     int mode = e->second.device->GetActiveMode();
-    bool own_mode = r.reason == RGBCONTROLLER_UPDATE_REASON_UPDATEMODE && t.own_modes > 0 && mode == (t.phase == Phase::Ours ? e->second.direct : t.mode);
-    if(own_mode) t.own_modes--;
+    if(r.reason == RGBCONTROLLER_UPDATE_REASON_UPDATEMODE && !t.own_modes.empty() && t.own_modes.front() == mode)
+    {
+        t.own_modes.pop_front();
+        if(!t.own_modes.empty()) return; // the user changed their mind; another one follows
+    }
+    bool known = std::find(t.recent.begin(), t.recent.end(), colours) != t.recent.end();
 
     if(t.phase == Phase::Ours)
     {
         bool foreign_mode = mode != e->second.direct;
-        bool foreign = foreign_mode || (r.reason == RGBCONTROLLER_UPDATE_REASON_UPDATELEDS && std::find(t.recent.begin(), t.recent.end(), colours) == t.recent.end());
-        if(foreign)
-        {
-            // Somebody chose other lighting: that is what to give back later.
-            t.colours = colours;
-            if(foreign_mode) t.mode = mode;
-        }
+        // Somebody chose other lighting: that is what to give back later.
+        if(!known && (foreign_mode || r.reason == RGBCONTROLLER_UPDATE_REASON_UPDATELEDS)) t.colours = colours;
         if(foreign_mode)
         {
+            t.mode = mode;
+            t.own_modes.clear();
             if(t.given_up_at >= 0) { t.given_up_at = now; return; }
             if(++t.repeats > Sender::MostRepeats) { t.given_up_at = now; sender.Drop(Key(r.id)); return; }
-            ToDirect(r.id, e->second, t, now);
+            SetMode(r.id, e->second, t, e->second.direct, now);
             return;
         }
     }
@@ -246,7 +248,7 @@ void Devices::Send(double now)
         auto e = entries.find(t->first);
         if(x.phase == Phase::Ours)
         {
-            if(x.given_up_at >= 0 && now - x.given_up_at > TryAgainMs && e != entries.end()) { x.given_up_at = -1; x.repeats = 0; ToDirect(t->first, e->second, x, now); }
+            if(x.given_up_at >= 0 && now - x.given_up_at > TryAgainMs && e != entries.end()) { x.given_up_at = -1; x.repeats = 0; SetMode(t->first, e->second, x, e->second.direct, now); }
             ++t;
             continue;
         }
@@ -262,7 +264,7 @@ void Devices::Send(double now)
         if(x.phase == Phase::Settling)
         {
             x.phase = Phase::Restoring;
-            if(e->second.device->GetActiveMode() != x.mode) { e->second.device->SetActiveMode(x.mode); x.own_modes++; sender.Hold(key, now); }
+            SetMode(t->first, e->second, x, x.mode, now);
         }
         else if(x.phase == Phase::Restoring) { x.phase = Phase::Checking; Write(e->second, x.colours); sender.Hold(key, now); }
         else { sender.Remove(key); t = taken.erase(t); continue; }

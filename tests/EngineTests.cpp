@@ -64,6 +64,25 @@ TEST(LightsAreGivenBackWhenSwitchedOff)
     CHECK(w.ram->shown[2] == RedLight); // the button is still held
 }
 
+TEST(SwitchingOffAndOnQuicklyKeepsTheOriginalLighting)
+{
+    for(int ms = 0; ms < 260; ms += 3)
+    {
+        World w; w.Setup().background.kind = Behind::Rainbow; w.engine.Use(w.settings); w.Run(500);
+        for(int i = 0; i < 4; i++) { w.settings.on = i % 2 != 0; w.engine.Use(w.settings); w.Run(ms + i); }
+        w.Press("A"); w.Run(500); if(w.ram->shown[2] != RedLight) Tests::Fail(__FILE__, __LINE__, "dark after " + std::to_string(ms) + " ms");
+        w.settings.on = false; w.engine.Use(w.settings); w.Run(700);
+        if(!World::Restored(w.ram) || !World::Restored(w.mouse)) Tests::Fail(__FILE__, __LINE__, "not given back after " + std::to_string(ms) + " ms");
+    }
+}
+
+TEST(AnEffectStartedMeanwhileDoesNotBringOurPictureBack)
+{
+    World w; w.Run(500); w.Press("A"); w.Run(200);
+    w.ram->Put({ 1, {} }); w.Run(600); // only the mode changes; the colors the service has are ours
+    w.settings.on = false; w.engine.Use(w.settings); w.Run(700); CHECK(World::Restored(w.ram));
+}
+
 TEST(OnlyTheRemovedDeviceIsGivenBack)
 {
     World w; w.Run(500);

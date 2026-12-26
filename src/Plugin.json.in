@@ -1,0 +1,11 @@
+{
+    \"Id\" : \"OpenRGBGameControllerPlugin\",
+    \"Name\" : \"Game Controllers\",
+    \"VendorId\" : \"BrianLima\",
+    \"Version\" : \"$$PLUGIN_VERSION\",
+    \"VersionStr\" : \"$$PLUGIN_VERSION\",
+    \"Url\" : \"$$PLUGIN_URL\",
+    \"Commit\" : \"$$PLUGIN_COMMIT\",
+    \"Description\" : \"Lights up your devices while you press buttons on a game controller\",
+    \"OpenRGBPluginAPIVersion\" : 5
+}

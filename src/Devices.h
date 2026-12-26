@@ -65,7 +65,7 @@ private:
         Colours colours;
         Phase phase = Phase::Ours;
         std::deque<Colours> recent;     // what we sent lately: other reports are somebody else's changes
-        int own_modes = 0;              // changes of mode of ours that have not been reported yet
+        std::deque<int> own_modes;      // changes of mode of ours that have not been reported yet
         int repeats = 0;                // changes of mode by others, undone in a row
         double given_up_at = -1;
     };
@@ -75,7 +75,7 @@ private:
     void Process(const Report& r, double now);
     Colours Read(Entry& e);
     void Write(Entry& e, const Colours& c);
-    void ToDirect(const DeviceId& id, Entry& e, Taken& t, double now);
+    void SetMode(const DeviceId& id, Entry& e, Taken& t, int mode, double now);
     static std::string Key(const DeviceId& id) { return id.name + "\n" + id.location; }
 
     OpenRGBPluginAPIInterface* api;
