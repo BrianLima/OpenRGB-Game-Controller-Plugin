@@ -1,0 +1,12 @@
+QT       += core gui widgets testlib
+TEMPLATE  = app
+TARGET    = Tests
+CONFIG   += console c++17 release warn_on
+CONFIG   -= debug_and_release app_bundle
+DESTDIR   = $$OUT_PWD
+OBJECTS_DIR = $$OUT_PWD/obj
+MOC_DIR     = $$OUT_PWD/obj
+INCLUDEPATH += $$PWD/../openrgb $$PWD/../src
+DEFINES  += NOMINMAX
+SOURCES  += $$files($$PWD/*.cpp) $$PWD/../src/Sender.cpp
+HEADERS  += $$files($$PWD/*.h)
