@@ -1,0 +1,29 @@
+#pragma once
+#include "Setup.h"
+
+/// Where the lights of a device are, from 0 (left) to 1 (right).
+struct DeviceLayout { DeviceId id; std::vector<double> x; };
+struct Frame { Colours colours; bool urgent = false; /* shows a new press */ };
+
+/// Works out the color of every light from the background, the setup and the pressed buttons.
+class Picture
+{
+public:
+    /// Call regularly with the seconds since the last call. Only devices the setup has a light on get a picture.
+    std::map<DeviceId, Frame> Step(const ControllerSetup& setup, const std::vector<DeviceLayout>& devices, const Inputs& inputs, double elapsed);
+
+    static constexpr double FadeSeconds = 0.12;     // short enough for fast notes, long enough to see a brief tap
+    static constexpr double Press = 0.3;            // how much further than a moment ago counts as a new press
+
+private:
+    struct Button
+    {
+        double held = 0;            // at the last call
+        double level = 0;           // how much of it shows
+        double goal = 0;            // brightness: how far it still has to go before it may return
+        unsigned long long turn = 0;// which one was pressed last
+    };
+    std::map<std::string, Button> buttons;
+    unsigned long long turns = 0;
+    double phase = 0;
+};

@@ -8,5 +8,5 @@ OBJECTS_DIR = $$OUT_PWD/obj
 MOC_DIR     = $$OUT_PWD/obj
 INCLUDEPATH += $$PWD/../openrgb $$PWD/../src
 DEFINES  += NOMINMAX
-SOURCES  += $$files($$PWD/*.cpp) $$PWD/../src/Sender.cpp
+SOURCES  += $$files($$PWD/*.cpp) $$PWD/../src/Sender.cpp $$PWD/../src/Setup.cpp $$PWD/../src/Store.cpp $$PWD/../src/Picture.cpp $$PWD/../src/Pads.cpp
 HEADERS  += $$files($$PWD/*.h)
