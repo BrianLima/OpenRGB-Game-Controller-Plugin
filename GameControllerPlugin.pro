@@ -6,7 +6,7 @@ CONFIG   += plugin c++17 release warn_on precompile_header
 CONFIG   -= debug_and_release
 PRECOMPILED_HEADER = src/Common.h
 
-PLUGIN_VERSION = 1.1.0
+PLUGIN_VERSION = 1.1.1
 PLUGIN_URL     = https://github.com/BrianLima/OpenRGB-Game-Controller-Plugin
 PLUGIN_COMMIT  = $$system(git -C $$shell_quote($$PWD) rev-parse --short HEAD)
 DEFINES  += NOMINMAX

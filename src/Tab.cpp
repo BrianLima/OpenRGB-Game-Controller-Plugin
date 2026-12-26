@@ -91,7 +91,7 @@ void Tab::Build()
     behind->addItems({ "Off", "Solid color", "Rainbow" });
     QLabel* behind_title = new QLabel("Background:", background_box);
     behind_title->setBuddy(behind);
-    behind_title->setToolTip("What the lights show while nothing is pressed, on every device this controller has a light on.\nIt stays on at full brightness while no controller is connected.");
+    behind_title->setToolTip("What the lights show while nothing is pressed, on every device this controller has a light on.\nIt stays on while no controller is connected, and brightness buttons do not darken it then.");
     connect(behind, &QComboBox::currentIndexChanged, this, [this](int i) { if(filling) return; SetupToChange()->background.kind = (Behind)i; Changed(); ShowSetup(); });
     behind_colour = new QPushButton("Color", background_box);
     connect(behind_colour, &QPushButton::clicked, this, [this] { if(Setup()) PickColour("Background color", Setup()->background.colour, [this](Rgb c) { SetupToChange()->background.colour = c; Changed(); ShowSetup(); }); });

@@ -31,7 +31,7 @@ You need 64-bit Windows 10 or 11 and OpenRGB 1.0 or newer. It has been tested wi
 - **Brightness** makes whatever the lights show brighter or darker, with its own levels for pressed and released and a transition of up to 2 seconds.
 - **Triggers, sticks, whammy bar and tilt** work gradually.
 - **Background** is what the lights show while nothing is pressed: off, a solid color or a rainbow. Each controller has its own.
-- **Without a controller**, the background of the one used last stays on at full brightness. With the background off you get your usual lighting back.
+- **Without a controller**, the background of the one used last stays on as you set it, and brightness buttons do not darken it. With the background off you get your usual lighting back.
 - **Several controllers** can be connected. The lights follow the one used last, and each one's setup comes back when it is connected again.
 - It keeps working behind games, and while the OpenRGB window is hidden.
 

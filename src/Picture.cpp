@@ -47,7 +47,6 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
     const double to = resting ? 1 : 0, most = elapsed / RestSeconds;
     rest += std::clamp(to - rest, -most, most);
     moving |= rest != to;
-    auto rested = [this](double brightness) { return brightness + (1 - brightness) * rest; };
     const Background& behind = setup.background;
     phase = std::fmod(phase + elapsed * 0.006 * behind.speed, 1.0);
 
@@ -65,7 +64,7 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
 
         Frame& f = result[d.id];
         f.colours.resize(d.x.size());
-        for(size_t i = 0; behind.kind != Behind::Off && i < d.x.size(); i++) f.colours[i] = Mix({}, behind.kind == Behind::Solid ? behind.colour : Hue(0.6 * d.x[i] - phase + 1), rested(behind.brightness / 100.0));
+        for(size_t i = 0; behind.kind != Behind::Off && i < d.x.size(); i++) f.colours[i] = Mix({}, behind.kind == Behind::Solid ? behind.colour : Hue(0.6 * d.x[i] - phase + 1), behind.brightness / 100.0);
 
         auto each = [&](const ButtonLight& b, auto what)
         {
@@ -98,7 +97,11 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
         // Of several brightness buttons on a light the one pressed furthest decides, so resting ones do not darken it.
         std::map<int, const ButtonLight*> dimmers;
         for(const ButtonLight& b : setup.buttons) if(b.action == Action::Brightness) each(b, [&](int n) { auto& m = dimmers[n]; if(!m || buttons[b.input].level > buttons[m->input].level) m = &b; });
-        for(auto& m : dimmers) f.colours[m.first] = Mix({}, f.colours[m.first], rested((m.second->released + (m.second->pressed - m.second->released) * buttons[m.second->input].level) / 100.0));
+        for(auto& m : dimmers)
+        {
+            double brightness = (m.second->released + (m.second->pressed - m.second->released) * buttons[m.second->input].level) / 100.0;
+            f.colours[m.first] = Mix({}, f.colours[m.first], brightness + (1 - brightness) * rest);
+        }
     }
     moving = !result.empty() && (moving || (behind.kind == Behind::Rainbow && behind.speed > 0));
     return result;

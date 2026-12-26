@@ -108,23 +108,35 @@ TEST(LightsAreGivenBackThreeSecondsAfterTheControllerIsGone)
     w.Run(1000); CHECK(World::Restored(w.ram)); CHECK(World::Restored(w.mouse));
 }
 
-TEST(TheBackgroundStaysFullyBrightWithoutAController)
+TEST(TheBackgroundStaysWithoutAController)
 {
     World w; Background g; g.kind = Behind::Solid; g.colour = { 255, 255, 255 }; g.brightness = 40; w.Setup().background = g;
     ButtonLight up; up.input = "Up"; up.action = Action::Brightness; up.released = 50; up.lights = { { World::Id(w.ram), { 0, 1, 2, 3 } } }; w.Setup().buttons.push_back(up);
     w.engine.Use(w.settings); w.Run(1000); CHECK(w.ram->shown == Shown(4, 0x333333)); CHECK(w.mouse->shown == Shown(3, 0x666666)); int modes = w.ram->mode_changes;
     w.pads->Disconnect(Guitar); w.Run(2500); CHECK(w.ram->shown == Shown(4, 0x333333)); // it may be a short dropout
-    w.Run(1500); CHECK(w.ram->shown == Shown(4, 0xFFFFFF)); CHECK(w.mouse->shown == Shown(3, 0xFFFFFF)); EQUAL(std::string(), w.engine.State().used);
+    w.Run(1500); CHECK(w.ram->shown == Shown(4, 0x666666)); CHECK(w.mouse->shown == Shown(3, 0x666666)); EQUAL(std::string(), w.engine.State().used);
     CHECK(World::Untouched(w.board)); int updates = w.ram->updates; w.Run(1000); EQUAL(updates, w.ram->updates); // a still picture is sent once
     w.pads->Connect(Guitar, "Guitar", PadKind::Guitar); w.Run(1000); CHECK(w.ram->shown == Shown(4, 0x333333)); EQUAL(modes, w.ram->mode_changes);
     w.pads->Disconnect(Guitar); w.Run(4000); w.settings.on = false; w.engine.Use(w.settings); w.Run(700); CHECK(World::Restored(w.ram)); CHECK(World::Restored(w.mouse));
+}
+
+TEST(TheBackgroundCanBeChangedWithoutAController)
+{
+    World w; w.pads->Disconnect(Guitar); Background& g = w.Setup().background; g.kind = Behind::Solid; g.colour = { 255, 255, 255 };
+    auto shown = [&] { w.engine.Use(w.settings); w.Run(1500); return w.ram->shown; };
+    for(auto [brightness, light] : { std::pair(100, 0xFFFFFFu), std::pair(80, 0xCCCCCCu), std::pair(20, 0x333333u), std::pair(0, 0u) }) { g.brightness = brightness; CHECK(shown() == Shown(4, light)); }
+    g.brightness = 80; g.colour = { 0, 0, 255 }; CHECK(shown() == Shown(4, 0xCC0000));
+    g.kind = Behind::Rainbow; g.speed = 0; Shown still = shown(); CHECK(still[0] != still[3]); CHECK(shown() == still);
+    for(unsigned c : still) EQUAL(204, (int)std::max({ c & 255, c >> 8 & 255, c >> 16 & 255 }));
+    g.speed = 60; CHECK(shown() != still);
+    g.kind = Behind::Off; shown(); CHECK(World::Restored(w.ram)); CHECK(World::Restored(w.mouse));
 }
 
 TEST(WithoutAControllerTheLastUsedOneDecides)
 {
     auto shown = [](std::string last, Behind guitar, Behind xbox)
     {
-        World w; w.pads->Disconnect(Guitar); w.settings.last = last;
+        World w; w.pads->Disconnect(Guitar); w.settings.last = last; w.Setup().background.brightness = 100;
         w.Setup().background.kind = guitar; w.Setup().background.colour = { 0, 0, 255 };
         w.settings.controllers[Xbox] = w.Setup(); w.settings.controllers[Xbox].background.kind = xbox; w.settings.controllers[Xbox].background.colour = { 0, 255, 0 };
         w.engine.Use(w.settings); w.Run(1500); return World::Untouched(w.ram) ? Before : w.ram->shown[0];
@@ -136,9 +148,11 @@ TEST(WithoutAControllerTheLastUsedOneDecides)
 
 TEST(AButtonCanBeTestedWhileTheBackgroundRests)
 {
-    World w; w.pads->Disconnect(Guitar); w.Setup().background.kind = Behind::Solid; w.engine.Use(w.settings); w.Run(1500); CHECK(w.ram->shown == Shown(4, 0xFFFFFF));
-    w.engine.Test(Guitar, "A"); w.Run(800); CHECK((w.ram->shown == Shown{ 0x666666, 0x666666, RedLight, 0x666666 })); // as with the controller
-    w.engine.Test("", ""); w.Run(4500); CHECK(w.ram->shown == Shown(4, 0xFFFFFF));
+    World w; w.pads->Disconnect(Guitar); w.Setup().background.kind = Behind::Solid;
+    ButtonLight up; up.input = "Up"; up.action = Action::Brightness; up.released = 50; up.lights = { { World::Id(w.ram), { 0, 1 } } }; w.Setup().buttons.push_back(up);
+    w.engine.Use(w.settings); w.Run(1500); CHECK(w.ram->shown == Shown(4, 0x666666));
+    w.engine.Test(Guitar, "A"); w.Run(800); CHECK((w.ram->shown == Shown{ 0x333333, 0x333333, RedLight, 0x666666 })); // as with the controller
+    w.engine.Test("", ""); w.Run(4500); CHECK(w.ram->shown == Shown(4, 0x666666));
 }
 
 TEST(AnotherControllerTakesOverWhenPressed)
