@@ -76,16 +76,17 @@ double Engine::Step(double now)
         if(now - gone_since >= GoneMs || (!used.id.empty() && last.id == used.id && last.count != presses_when_gone)) { current = used.id; gone_since = -1; }
     }
     Inputs inputs = pads->Take();
-    if(used.id != current) inputs.clear();
+    const bool resting = all.empty() && current.empty();
+    if(resting || used.id != current) inputs.clear();
     if(!test.empty()) inputs[test] = 1;
 
     {
         std::lock_guard<std::mutex> lock(gate);
-        if(setup_settings != settings_version || setup_devices != devices.Version() || setup_of != current)
+        if(setup_settings != settings_version || setup_devices != devices.Version() || setup_of != current || setup_resting != resting)
         {
-            setup_settings = settings_version; setup_devices = devices.Version(); setup_of = current;
-            auto s = settings.controllers.find(current);
-            setup_on = settings.on && s != settings.controllers.end();
+            setup_settings = settings_version; setup_devices = devices.Version(); setup_of = current; setup_resting = resting;
+            auto s = settings.controllers.find(resting ? settings.Resting() : current);
+            setup_on = settings.on && s != settings.controllers.end() && (!resting || s->second.background.kind != Behind::Off);
             setup = setup_on ? s->second : ControllerSetup();
             std::vector<DeviceId> present;
             for(auto& d : devices.Layouts()) present.push_back(d.id);
@@ -94,7 +95,7 @@ double Engine::Step(double now)
         }
     }
     std::map<DeviceId, Frame> frames;
-    if(setup_on && !closing) frames = picture.Step(setup, devices.Layouts(), inputs, elapsed);
+    if(setup_on && !closing) frames = picture.Step(setup, devices.Layouts(), inputs, elapsed, resting);
     std::set<DeviceId> wanted;
     for(auto& f : frames) wanted.insert(f.first);
     devices.Follow(wanted, now);

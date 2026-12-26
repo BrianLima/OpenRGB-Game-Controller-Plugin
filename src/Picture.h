@@ -10,12 +10,14 @@ class Picture
 {
 public:
     /// Call regularly with the seconds since the last call. Only devices the setup has a light on get a picture.
-    std::map<DeviceId, Frame> Step(const ControllerSetup& setup, const std::vector<DeviceLayout>& devices, const Inputs& inputs, double elapsed);
+    /// While resting there is no controller, and the background shows at full brightness.
+    std::map<DeviceId, Frame> Step(const ControllerSetup& setup, const std::vector<DeviceLayout>& devices, const Inputs& inputs, double elapsed, bool resting = false);
 
     /// The next picture will differ even if nothing is pressed.
     bool Moving() const { return moving; }
 
     static constexpr double FadeSeconds = 0.12;     // short enough for fast notes, long enough to see a brief tap
+    static constexpr double RestSeconds = 0.5;      // from the usual brightness to the full one and back
     static constexpr double Press = 0.3;            // how much further than a moment ago counts as a new press
 
 private:
@@ -29,5 +31,6 @@ private:
     std::map<std::string, Button> buttons;
     unsigned long long turns = 0;
     double phase = 0;
+    double rest = 0;                // how far it has gone to the full brightness of resting
     bool moving = false;
 };

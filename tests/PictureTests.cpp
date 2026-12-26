@@ -123,6 +123,17 @@ TEST(TheBackgroundHasItsOwnBrightness)
     CHECK((f[Ram].colours == Colours{ White, { 102, 102, 102 }, { 102, 102, 102 }, { 102, 102, 102 } }));
 }
 
+TEST(WithoutAControllerTheBackgroundIsFullyBright)
+{
+    Picture p; auto s = Setup({ Dimmer("Up", 50, 100, 100, { { Ram, { 0 } } }), Button("A", Red, { { Ram, { 1 } } }) }, Solid(White, 40));
+    auto shown = [&](bool resting, double t) { return p.Step(s, Devices, {}, t, resting)[Ram].colours; };
+    CHECK((shown(false, 1) == Colours{ { 51, 51, 51 }, { 102, 102, 102 }, { 102, 102, 102 }, { 102, 102, 102 } }));
+    int between = shown(true, .1)[0].r; CHECK(between > 60 && between < 200); CHECK(p.Moving()); // not a jump
+    CHECK((shown(true, 1) == Colours{ White, White, White, White })); CHECK(!p.Moving());
+    between = shown(false, .1)[0].r; CHECK(between > 60 && between < 250); CHECK(p.Moving());
+    EQUAL(51, (int)shown(false, 1)[0].r); CHECK(!p.Moving());
+}
+
 TEST(TheRainbowMovesWithItsSpeed)
 {
     // Seconds until the first light has gone through all colors once.

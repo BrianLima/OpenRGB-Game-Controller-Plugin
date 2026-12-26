@@ -65,6 +65,7 @@ private:
     double last_step = -1;
     ControllerSetup setup;              // of the current one, with the names its devices have now
     std::string setup_of;
+    bool setup_resting = false;         // it is not connected, and only its background shows
     int setup_settings = -1, setup_devices = -1;
     bool setup_on = false;
 };

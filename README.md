@@ -30,12 +30,13 @@ You need 64-bit Windows 10 or 11 and OpenRGB 1.0 or newer. It has been tested wi
 - **Brightness** makes whatever the lights show brighter or darker, with its own levels for pressed and released and a transition of up to 2 seconds.
 - **Triggers, sticks, whammy bar and tilt** work gradually.
 - **Background** is what the lights show while nothing is pressed: off, a solid color or a rainbow. Each controller has its own.
+- **Without a controller**, the background of the one used last stays on at full brightness. With the background off you get your usual lighting back.
 - **Several controllers** can be connected. The lights follow the one used last, and each one's setup comes back when it is connected again.
 - It keeps working behind games, and while the OpenRGB window is hidden.
 
 ## Good to know
 
-- The plugin only takes over a device if a button of the controller in use has a light on it. It gives the lighting back when you clear *Light up my devices*, close OpenRGB, or the controller has been gone for 3 seconds.
+- The plugin only takes over a device if a button of the controller in use has a light on it. It gives the lighting back when you clear *Light up my devices*, close OpenRGB, or, with the background off, when the controller has been gone for 3 seconds.
 - Devices need a *Direct* mode in OpenRGB. The tab says so if any were left out.
 - If an OpenRGB effect or another lighting program keeps changing the same lights, the plugin stops insisting and names the devices in the tab. Turn the other one off for those devices.
 - How fast a press shows depends on the device. RAM is usually the slowest.

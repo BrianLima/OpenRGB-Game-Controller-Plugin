@@ -13,7 +13,7 @@ const DeviceId Ram{ "ENE DRAM", "I2C: 0x71" }, Ram2{ "ENE DRAM", "I2C: 0x73" }, 
 
 Settings Example()
 {
-    Settings s; s.on = false;
+    Settings s; s.on = false; s.last = "VID_1430&PID_2883";
     ControllerSetup& g = s.controllers["VID_1430&PID_2883"];
     g.name = "Guitar"; g.kind = PadKind::Guitar; g.background = { Behind::Rainbow, { 1, 2, 3 }, 70, 20 };
     ButtonLight a; a.input = "A"; a.colour = { 0, 255, 32 }; a.lights = { { Ram, { 0, 3, 7 } }, { Mouse, { 1 } } };
@@ -35,7 +35,7 @@ std::string Get(const fs::path& p) { std::ifstream f(p, std::ios::binary); retur
 TEST(SetupsComeBackAsTheyWereSaved)
 {
     Settings s = FromJson(ToJson(Example()));
-    CHECK(!s.on);
+    CHECK(!s.on); EQUAL(std::string("VID_1430&PID_2883"), s.last);
     EQUAL(1u, s.controllers.size());
     ControllerSetup& g = s.controllers["VID_1430&PID_2883"];
     EQUAL(std::string("Guitar"), g.name); CHECK(g.kind == PadKind::Guitar);
@@ -49,10 +49,10 @@ TEST(SetupsComeBackAsTheyWereSaved)
 
 TEST(ValuesThatMakeNoSenseAreReplaced)
 {
-    Settings s = FromJson(R"({"on":"yes","controllers":{"x":{"name":7,"kind":"spoon","background":[],"buttons":[
+    Settings s = FromJson(R"({"on":"yes","last":[1],"controllers":{"x":{"name":7,"kind":"spoon","background":[],"buttons":[
         {"input":"A","action":"explode","color":"greenish","pressed":900,"released":-4,"transition_ms":1e99,"lights":[{"device":"M","location":"","lights":[3,1,1,-2,"x",2.5]},{"location":"nowhere"},5]},
         {"input":"A","color":"#112233"}, {"input":""}, 12, {"no":"input"}]}, "y":3}})");
-    CHECK(s.on);
+    CHECK(s.on); CHECK(s.last.empty());
     EQUAL(1u, s.controllers.size());
     ControllerSetup& c = s.controllers["x"];
     EQUAL(std::string("Controller"), c.name); CHECK(c.kind == PadKind::Other); CHECK(c.background.kind == Behind::Off);

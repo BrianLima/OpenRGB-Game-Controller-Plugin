@@ -57,8 +57,12 @@ struct Settings
 {
     static constexpr int Version = 1;
     bool on = true;
+    std::string last;                   // the controller used last, of those with a setup
     std::map<std::string, ControllerSetup> controllers;
     nlohmann::json unknown;
+
+    /// The controller whose background shows while none is connected: the one used last, or else the first one. Empty if there is none.
+    std::string Resting() const;
 };
 
 /// Throws if the text is not a settings file at all. Single values that make no sense are replaced.

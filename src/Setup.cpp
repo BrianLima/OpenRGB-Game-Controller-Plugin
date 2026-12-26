@@ -116,6 +116,11 @@ ButtonLight* ControllerSetup::Find(const std::string& input)
     return nullptr;
 }
 
+std::string Settings::Resting() const
+{
+    return controllers.count(last) ? last : controllers.empty() ? "" : controllers.begin()->first;
+}
+
 Settings FromJson(const std::string& text)
 {
     json j = json::parse(text);
@@ -125,7 +130,8 @@ Settings FromJson(const std::string& text)
     if(on != j.end() && on->is_boolean()) s.on = *on;
     json controllers = Part(j, "controllers", json::value_t::object);
     for(auto& c : controllers.items()) if(c.value().is_object() && !c.key().empty()) s.controllers[c.key()] = ToSetup(c.value());
-    s.unknown = Rest(j, { "version", "on", "controllers" });
+    s.last = Text(j, "last");
+    s.unknown = Rest(j, { "version", "on", "last", "controllers" });
     return s;
 }
 
@@ -134,6 +140,7 @@ std::string ToJson(const Settings& s)
     json j = With(s.unknown), controllers = json::object();
     for(auto& c : s.controllers) controllers[c.first] = ToJson(c.second);
     j["version"] = Settings::Version; j["on"] = s.on; j["controllers"] = controllers;
+    if(!s.last.empty()) j["last"] = s.last;
     return j.dump(2, ' ', false, json::error_handler_t::replace);
 }
 

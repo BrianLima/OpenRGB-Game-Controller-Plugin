@@ -130,6 +130,15 @@ TEST(OnlyLookingChangesNothing)
     QTest::qWait(1200); CHECK(!std::filesystem::exists(w.File())); EQUAL(0u, w.tab->Now().controllers.size());
 }
 
+TEST(TheLastUsedControllerIsRemembered)
+{
+    Window w; w.Open(); w.AddByPressing("A"); w.ClickLight(Ram, 0); w.Get<QComboBox>("behind")->setCurrentIndex(1); SOON(w.tab->Now().last == Guitar);
+    w.pads->Connect(Xbox, "Xbox controller", PadKind::Gamepad); w.Tap("X", Xbox); SOON(w.Bar()->currentIndex() == 1); QTest::qWait(100); EQUAL(Guitar, w.tab->Now().last); // it has no setup yet
+    w.Click("add"); QTest::qWait(50); w.Tap("X", Xbox); SOON(w.List()->count() == 1); SOON(w.tab->Now().last == Xbox); w.Open(false); EQUAL(Xbox, w.tab->Now().last);
+    w.Open(); w.Tap("A"); SOON(w.tab->Now().last == Guitar); QTest::qWait(1200); // nothing else changed, and it is saved all the same
+    w.Open(false); EQUAL(Guitar, w.tab->Now().last); SOON(w.ram->shown.size() == 8 && w.ram->shown[7] == ToRGBColor(255, 255, 255));
+}
+
 TEST(TheSwitchGivesTheLightsBack)
 {
     Window w; w.Open(); w.AddByPressing("A"); w.ClickLight(Ram, 0); w.Get<QComboBox>("behind")->setCurrentIndex(1); SOON(w.ram->shown.size() == 8 && w.ram->shown[7] != 0);
