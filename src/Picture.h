@@ -2,7 +2,8 @@
 #include "Setup.h"
 
 /// Where the lights of a device are, from 0 (left) to 1 (right).
-struct DeviceLayout { DeviceId id; std::vector<double> x; };
+/// part: which strip of the device each light belongs to; without it, all of them are one strip.
+struct DeviceLayout { DeviceId id; std::vector<double> x; std::vector<int> part; };
 struct Frame { Colours colours; bool urgent = false; /* shows a new press */ };
 
 /// Works out the color of every light from the background, the setup and the pressed buttons.
@@ -27,7 +28,11 @@ private:
         double level = 0;           // how much of it shows
         double goal = 0;            // brightness: how far it still has to go before it may return
         unsigned long long turn = 0;// which one was pressed last
+        bool past = false;          // released before the newest press, so it only fades out below the others
     };
+    /// What a light in this group shows of the buttons on it, which come with the newest last. Those not fully pressed let the others through.
+    Rgb Share(Rgb below, std::vector<const ButtonLight*> on, int groups, int group) const;
+
     std::map<std::string, Button> buttons;
     unsigned long long turns = 0;
     double phase = 0;

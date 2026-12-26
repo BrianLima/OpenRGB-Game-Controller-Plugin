@@ -105,6 +105,16 @@ TEST(EveryControllerHasItsOwnSetup)
     w.pads->Disconnect(Guitar); SOON(w.Bar()->tabText(1).contains("not connected")); EQUAL(std::string("Green"), w.Names()); EQUAL(1, w.Bar()->currentIndex());
 }
 
+TEST(TheNumberOfGroupsIsSetForEachController)
+{
+    Window w; w.Open(); w.AddByPressing("A"); w.Click("all"); w.AddByPressing("B"); w.Click("all"); QSpinBox* n = w.Get<QSpinBox>("groups"); EQUAL(6, n->value());
+    n->setValue(4); EQUAL(4, w.tab->Now().controllers.at(Guitar).groups); w.pads->Set(Guitar, { { "A", 1 }, { "B", 1 } });
+    const RGBColor a = ToRGBColor(0, 255, 32), b = ToRGBColor(255, 0, 0); SOON((w.ram->shown == std::vector<RGBColor>{ a, a, b, b, a, a, b, b })); SOON((w.mouse->shown == std::vector<RGBColor>{ a, b, a }));
+    n->setValue(1); CHECK(n->text().contains("last")); SOON((w.ram->shown == std::vector<RGBColor>(8, w.ram->shown[0])));
+    w.pads->Set(Guitar, {}); w.pads->Connect(Xbox, "Xbox controller", PadKind::Gamepad); w.Tap("X", Xbox); SOON(w.Bar()->currentIndex() == 1); EQUAL(6, n->value()); EQUAL(1u, w.tab->Now().controllers.size());
+    w.Bar()->setCurrentIndex(0); EQUAL(1, n->value());
+}
+
 TEST(HoldingANameTestsTheButton)
 {
     Window w; w.Open(); w.AddByPressing("A"); w.ClickLight(Ram, 6); SOON(w.ram->shown.size() == 8);

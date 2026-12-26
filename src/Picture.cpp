@@ -1,10 +1,25 @@
 #include "Picture.h"
 #include <algorithm>
 #include <cmath>
+#include <set>
+
+Rgb Picture::Share(Rgb below, std::vector<const ButtonLight*> on, int groups, int group) const
+{
+    if(on.empty()) return below;
+    // With fewer groups than colors only the newest get one. They are in the order of the setup, so that the same buttons always look the same.
+    std::vector<const ButtonLight*> shown(on.end() - std::min(on.size(), (size_t)groups), on.end());
+    std::sort(shown.begin(), shown.end());
+    const ButtonLight* b = shown[group % shown.size()];
+    double level = buttons.at(b->input).level;
+    if(level >= 1) return b->colour;
+    on.erase(std::find(on.begin(), on.end(), b));
+    return Mix(Share(below, std::move(on), groups, group), b->colour, level);
+}
 
 std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std::vector<DeviceLayout>& devices, const Inputs& inputs, double elapsed, bool resting)
 {
     std::map<std::string, bool> fresh;
+    bool new_colour = false;
     moving = false;
     for(const ButtonLight& b : setup.buttons)
     {
@@ -12,7 +27,7 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
         auto i = inputs.find(b.input);
         double now = i == inputs.end() ? 0 : i->second;
         fresh[b.input] = now - s.held >= Press;
-        if(fresh[b.input] || (now > 0 && s.held <= 0)) s.turn = ++turns;
+        if(fresh[b.input] || (now > 0 && s.held <= 0)) { s.turn = ++turns; new_colour |= b.action == Action::Colour; }
         s.held = now;
         if(b.action == Action::Colour)
         {
@@ -28,6 +43,7 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
             moving |= s.level != now;
         }
     }
+    for(const ButtonLight& b : setup.buttons) { Button& s = buttons[b.input]; s.past = s.held <= 0 && (s.past || new_colour); }
     const double to = resting ? 1 : 0, most = elapsed / RestSeconds;
     rest += std::clamp(to - rest, -most, most);
     moving |= rest != to;
@@ -57,7 +73,27 @@ std::map<DeviceId, Frame> Picture::Step(const ControllerSetup& setup, const std:
             if(l == b.lights.end()) return;
             for(int n : l->second) if(n >= 0 && n < (int)f.colours.size()) { what(n); f.urgent |= fresh[b.input]; }
         };
-        for(const ButtonLight* b : order) each(*b, [&](int n) { f.colours[n] = Mix(f.colours[n], b->colour, buttons[b->input].level); });
+        std::vector<std::vector<const ButtonLight*>> on(f.colours.size());
+        for(const ButtonLight* b : order)
+        {
+            const Button& s = buttons[b->input];
+            each(*b, [&](int n) { if(s.past) f.colours[n] = Mix(f.colours[n], b->colour, s.level); else if(s.level > 0) on[n].push_back(b); });
+        }
+        // The lights with several colors are counted along each strip, and divided into groups that take turns.
+        auto part = [&d](size_t n) { return n < d.part.size() ? d.part[n] : 0; };
+        std::map<int, std::set<double>> shared;
+        for(size_t n = 0; n < on.size(); n++) if(on[n].size() > 1) shared[part(n)].insert(d.x[n]);
+        for(size_t n = 0; n < on.size(); n++)
+        {
+            int groups = 1, group = 0;
+            if(on[n].size() > 1)
+            {
+                const std::set<double>& places = shared[part(n)];
+                groups = std::clamp(setup.groups, 1, (int)places.size());
+                group = (int)std::distance(places.begin(), places.find(d.x[n])) * groups / (int)places.size();
+            }
+            f.colours[n] = Share(f.colours[n], std::move(on[n]), groups, group);
+        }
 
         // Of several brightness buttons on a light the one pressed furthest decides, so resting ones do not darken it.
         std::map<int, const ButtonLight*> dimmers;

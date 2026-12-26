@@ -90,7 +90,8 @@ ControllerSetup ToSetup(const json& j)
     c.background = { (Behind)Which(Behinds, g, "kind", 0), Colour(g, "color", c.background.colour), Number(g, "brightness", c.background.brightness, 100), Number(g, "speed", c.background.speed, 100), Rest(g, { "kind", "color", "brightness", "speed" }) };
     for(const json& b : Part(j, "buttons", json::value_t::array))
         if(b.is_object() && !Text(b, "input").empty() && !c.Find(Text(b, "input"))) c.buttons.push_back(ToButton(b));
-    c.unknown = Rest(j, { "name", "kind", "background", "buttons" });
+    c.groups = std::max(1, Number(j, "groups", c.groups, ControllerSetup::MostGroups));
+    c.unknown = Rest(j, { "name", "kind", "background", "groups", "buttons" });
     return c;
 }
 
@@ -99,7 +100,7 @@ json ToJson(const ControllerSetup& c)
     json j = With(c.unknown), g = With(c.background.unknown), buttons = json::array();
     g["kind"] = Behinds[(int)c.background.kind]; g["color"] = ToHex(c.background.colour); g["brightness"] = c.background.brightness; g["speed"] = c.background.speed;
     for(auto& b : c.buttons) buttons.push_back(ToJson(b));
-    j["name"] = c.name; j["kind"] = Kinds[(int)c.kind]; j["background"] = g; j["buttons"] = buttons;
+    j["name"] = c.name; j["kind"] = Kinds[(int)c.kind]; j["background"] = g; j["groups"] = c.groups; j["buttons"] = buttons;
     return j;
 }
 

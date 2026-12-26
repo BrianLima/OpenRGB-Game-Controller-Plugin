@@ -107,6 +107,21 @@ void Tab::Build()
     g->addWidget(behind_speed.box, 10);
     g->addStretch(1);
 
+    // Several colors at once
+    QHBoxLayout* together = new QHBoxLayout();
+    groups = new QSpinBox(this);
+    groups->setObjectName("groups");
+    groups->setRange(1, ControllerSetup::MostGroups);
+    groups->setSuffix(" groups");
+    groups->setSpecialValueText("Only the last one");
+    QLabel* groups_title = new QLabel("Colors held together:", this);
+    groups_title->setBuddy(groups);
+    for(QWidget* w : { (QWidget*)groups, (QWidget*)groups_title }) w->setToolTip("While you hold several buttons that light the same lights, each strip is divided into\nthis many groups, and the colors take turns. With 1, the button pressed last wins.");
+    connect(groups, &QSpinBox::valueChanged, this, [this](int v) { if(filling) return; SetupToChange()->groups = v; Changed(); });
+    together->addWidget(groups_title);
+    together->addWidget(groups);
+    together->addStretch(1);
+
     // Buttons
     buttons = new QListWidget(this);
     buttons->setObjectName("buttons");
@@ -255,6 +270,7 @@ void Tab::Build()
     QVBoxLayout* setup = new QVBoxLayout(setup_box);
     setup->setContentsMargins(0, 0, 0, 0);
     setup->addWidget(background_box);
+    setup->addLayout(together);
     setup->addLayout(columns, 1);
 
     message = new QLabel(this);
@@ -375,6 +391,7 @@ void Tab::ShowSetup()
     behind_brightness.slider->setValue(g.brightness);
     behind_speed.box->setVisible(g.kind == Behind::Rainbow);
     behind_speed.slider->setValue(g.speed);
+    groups->setValue(Setup() ? Setup()->groups : ControllerSetup().groups);
     filling = false;
     ShowButtons();
     ShowButton();

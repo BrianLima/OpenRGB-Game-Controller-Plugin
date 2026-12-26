@@ -62,6 +62,7 @@ private:
     QLabel *no_controller, *lights_title, *message;
     QWidget *setup_box, *button_box, *background_box;
     QComboBox* behind;
+    QSpinBox* groups;
     QPushButton *behind_colour, *add, *remove, *all, *none, *colour;
     QListWidget* buttons;
     QMenu* menu;

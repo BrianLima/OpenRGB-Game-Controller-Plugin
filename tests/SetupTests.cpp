@@ -15,7 +15,7 @@ Settings Example()
 {
     Settings s; s.on = false; s.last = "VID_1430&PID_2883";
     ControllerSetup& g = s.controllers["VID_1430&PID_2883"];
-    g.name = "Guitar"; g.kind = PadKind::Guitar; g.background = { Behind::Rainbow, { 1, 2, 3 }, 70, 20 };
+    g.name = "Guitar"; g.kind = PadKind::Guitar; g.background = { Behind::Rainbow, { 1, 2, 3 }, 70, 20 }; g.groups = 12;
     ButtonLight a; a.input = "A"; a.colour = { 0, 255, 32 }; a.lights = { { Ram, { 0, 3, 7 } }, { Mouse, { 1 } } };
     ButtonLight up; up.input = "Up"; up.action = Action::Brightness; up.pressed = 90; up.released = 10; up.transition_ms = 2000; up.lights = { { Ram, { 2 } } };
     g.buttons = { a, up };
@@ -38,7 +38,7 @@ TEST(SetupsComeBackAsTheyWereSaved)
     CHECK(!s.on); EQUAL(std::string("VID_1430&PID_2883"), s.last);
     EQUAL(1u, s.controllers.size());
     ControllerSetup& g = s.controllers["VID_1430&PID_2883"];
-    EQUAL(std::string("Guitar"), g.name); CHECK(g.kind == PadKind::Guitar);
+    EQUAL(std::string("Guitar"), g.name); CHECK(g.kind == PadKind::Guitar); EQUAL(12, g.groups);
     CHECK(g.background.kind == Behind::Rainbow); EQUAL(70, g.background.brightness); EQUAL(20, g.background.speed); EQUAL(std::string("#010203"), ToHex(g.background.colour));
     EQUAL(2u, g.buttons.size());
     CHECK(g.buttons[0].lights == Example().controllers.begin()->second.buttons[0].lights);
@@ -51,9 +51,9 @@ TEST(ValuesThatMakeNoSenseAreReplaced)
 {
     Settings s = FromJson(R"({"on":"yes","last":[1],"controllers":{"x":{"name":7,"kind":"spoon","background":[],"buttons":[
         {"input":"A","action":"explode","color":"greenish","pressed":900,"released":-4,"transition_ms":1e99,"lights":[{"device":"M","location":"","lights":[3,1,1,-2,"x",2.5]},{"location":"nowhere"},5]},
-        {"input":"A","color":"#112233"}, {"input":""}, 12, {"no":"input"}]}, "y":3}})");
+        {"input":"A","color":"#112233"}, {"input":""}, 12, {"no":"input"}]}, "y":3, "few":{"groups":-3}, "many":{"groups":1e9}, "none":{"groups":"x"}}})");
     CHECK(s.on); CHECK(s.last.empty());
-    EQUAL(1u, s.controllers.size());
+    EQUAL(4u, s.controllers.size()); EQUAL(1, s.controllers["few"].groups); EQUAL(ControllerSetup::MostGroups, s.controllers["many"].groups); EQUAL(6, s.controllers["none"].groups);
     ControllerSetup& c = s.controllers["x"];
     EQUAL(std::string("Controller"), c.name); CHECK(c.kind == PadKind::Other); CHECK(c.background.kind == Behind::Off);
     EQUAL(1u, c.buttons.size());

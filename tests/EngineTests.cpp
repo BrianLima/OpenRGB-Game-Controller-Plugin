@@ -254,6 +254,16 @@ TEST(TheListOfDevicesFollowsChanges)
     CHECK((t.devices[0].rows == std::vector<std::vector<int>>{ { 0, -1, 1 }, { -1, 2, 3 }, { 4, 5 } })); // lights without a place come last
 }
 
+TEST(HeldColoursAlternateOnStripsAndKeyboards)
+{
+    World w; Device strips = w.rgb.Add("Strips", "HID: 5", 14), keys = w.rgb.Add("Keyboard", "HID: 6", 7); strips->zones = { 6, 6, 1, 1 };
+    unsigned map[] = { 0, 1, 2, 3, 4, 0xFFFFFFFF, 5, 6 }; keys->matrix.Set(2, 4, map); const RGBColor r = RedLight, g = 0x00FF00;
+    ControllerSetup& s = w.Setup(); s.groups = 2; s.buttons[1].colour = { 0, 255, 0 };
+    for(auto& b : s.buttons) { b.lights.clear(); for(int i = 0; i < 14; i++) b.lights[World::Id(strips)].push_back(i); b.lights[World::Id(keys)] = { 0, 1, 2, 3, 4, 5, 6 }; }
+    w.engine.Use(w.settings); w.Run(500); w.pads->Set(Guitar, { { "A", 1 }, { "B", 1 } }); w.Run(150);
+    CHECK((strips->shown == Shown{ r, r, r, g, g, g, r, r, r, g, g, g, r, g })); CHECK((keys->shown == Shown{ r, r, g, g, r, g, g })); // straight columns
+}
+
 TEST(SingleLightsShareALine)
 {
     World w; Device d = w.rgb.Add("Many zones", "HID: 4", 9); d->zones = { 0, 1, 1, 3, 1, 1, 0, 2 }; w.Run(200);

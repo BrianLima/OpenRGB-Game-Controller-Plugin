@@ -26,7 +26,8 @@ You need 64-bit Windows 10 or 11 and OpenRGB 1.0 or newer. It has been tested wi
 4. Hold the button's name in the list to test it without the controller.
 
 - **Every button is set up separately**, and can change any number of lights on any devices. Fret, pad and letter names are only labels; nothing is decided for you.
-- **Color** shows one color while the button is held. If two held buttons share a light, the last one pressed wins.
+- **Color** shows one color while the button is held.
+- **Colors held together** take turns: while you hold several buttons that light the same lights, each strip, RAM stick or keyboard is divided into groups that alternate between their colors. Choose 2 to 30 groups for each controller, or 1 so that the button pressed last wins.
 - **Brightness** makes whatever the lights show brighter or darker, with its own levels for pressed and released and a transition of up to 2 seconds.
 - **Triggers, sticks, whammy bar and tilt** work gradually.
 - **Background** is what the lights show while nothing is pressed: off, a solid color or a rainbow. Each controller has its own.

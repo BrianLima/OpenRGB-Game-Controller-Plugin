@@ -48,6 +48,8 @@ struct ControllerSetup
     PadKind kind = PadKind::Other;
     std::vector<ButtonLight> buttons;   // at most one for each input
     Background background;
+    static constexpr int MostGroups = 30;
+    int groups = 6;                     // into how many a strip is divided while several colors are held; with 1 the newest takes it all
     nlohmann::json unknown;
 
     ButtonLight* Find(const std::string& input);

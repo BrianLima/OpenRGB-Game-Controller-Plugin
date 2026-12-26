@@ -33,11 +33,11 @@ int Shots(const std::string& folder, bool dark)
     std::atomic<bool> stop{ false }; std::thread service([&] { Pause p; while(!stop) { rgb.Tick(Pause::Now()); p.Wait(1); } });
     {
         FakePads* pads = new FakePads; pads->Connect("VID_1430&PID_2883", "Guitar", PadKind::Guitar); pads->Connect("VID_045E&PID_028E", "Xbox controller", PadKind::Gamepad);
-        Tab tab(&rgb, std::unique_ptr<PadSource>(pads)); tab.setAttribute(Qt::WA_DontShowOnScreen); tab.resize(980, 560); tab.show(); QTest::qWait(500); pads->Set("VID_1430&PID_2883", { { "B", 1 } }); QTest::qWait(200);
+        Tab tab(&rgb, std::unique_ptr<PadSource>(pads)); tab.setAttribute(Qt::WA_DontShowOnScreen); tab.resize(980, 600); tab.show(); QTest::qWait(500); pads->Set("VID_1430&PID_2883", { { "B", 1 } }); QTest::qWait(200);
         auto shot = [&](const std::string& name) { QTest::qWait(150); tab.grab().save(QString::fromStdString(folder + "/" + name + ".png")); };
         shot("color"); tab.findChild<QListWidget*>()->setCurrentRow(5); shot("brightness"); tab.resize(620, 480); shot("small");
         tab.resize(2540, 1330); shot("large");
-        tab.resize(980, 560); tab.findChild<QTabBar*>()->setCurrentIndex(1); shot("new-controller");
+        tab.resize(980, 600); tab.findChild<QTabBar*>()->setCurrentIndex(1); shot("new-controller");
     }
     stop = true; service.join(); std::error_code e; std::filesystem::remove_all(rgb.folder, e);
     return 0;

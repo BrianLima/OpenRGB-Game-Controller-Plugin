@@ -77,6 +77,7 @@ void Devices::Refresh(double now)
 
         std::vector<bool> placed(count);
         auto place = [&](unsigned light) { if(light >= count || placed[light]) return -1; placed[light] = true; return (int)light; };
+        std::vector<int> strips; // the zone each row belongs to, or the first one of a row of singles
         bool singles = false; // the last row consists of zones with one light each
         for(unsigned z = 0; z < c->GetZoneCount(); z++)
         {
@@ -88,20 +89,23 @@ void Devices::Refresh(double now)
                     std::vector<int> row;
                     for(unsigned x = 0; x < m.width; x++) { unsigned n = m.map[y * m.width + x]; row.push_back(n < leds ? place(start + n) : -1); }
                     view.rows.push_back(row);
+                    strips.push_back((int)z);
                 }
             std::vector<int> row;
             for(unsigned n = 0; n < leds; n++) { int light = place(start + n); if(light >= 0) row.push_back(light); }
             if(row.empty()) { singles &= leds == 0; continue; }
             if(leds == 1 && singles) view.rows.back().push_back(row[0]);
-            else view.rows.push_back(row);
+            else { view.rows.push_back(row); strips.push_back((int)z); }
             singles = leds == 1;
         }
         std::vector<int> rest;
         for(unsigned n = 0; n < count; n++) { int light = place(n); if(light >= 0) rest.push_back(light); }
-        if(!rest.empty()) view.rows.push_back(rest);
+        if(!rest.empty()) { view.rows.push_back(rest); strips.push_back(-1); }
 
-        DeviceLayout layout{ id, std::vector<double>(count) };
-        for(auto& row : view.rows) for(size_t x = 0; x < row.size(); x++) if(row[x] >= 0) layout.x[row[x]] = (double)x / row.size();
+        DeviceLayout layout{ id, std::vector<double>(count), std::vector<int>(count) };
+        for(size_t y = 0; y < view.rows.size(); y++)
+            for(size_t x = 0; x < view.rows[y].size(); x++)
+                if(int n = view.rows[y][x]; n >= 0) { layout.x[n] = (double)x / view.rows[y].size(); layout.part[n] = strips[y]; }
 
         // Devices on one I2C connection share it: "I2C: <connection>, address 0x71".
         size_t address = id.location.rfind(", address");
